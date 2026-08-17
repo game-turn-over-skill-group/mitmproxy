@@ -1,0 +1,204 @@
+
+
+当前版本号(可能)：mitmproxy v12.2.3
+
+项目地址：https://github.com/mitmproxy/mitmproxy
+
+下载测试的项目：https://github.com/mitmproxy/mitmproxy/actions/runs/31954328709
+
+
+
+
+
+
+
+
+
+---------------------------------------------------------------------------
+[安装证书]
+
+
+📄 中文翻译（手动安装）
+双击 P12 文件，启动导入向导。
+
+选择证书存储位置。这决定谁将信任该证书——仅当前 Windows 用户还是计算机上的所有人。点击“下一步”。
+
+再次点击“下一步”。
+
+将密码字段留空，然后点击“下一步”。
+
+选择“将所有证书放入下列存储”，然后点击“浏览”，选择“受信任的根证书颁发机构”。
+
+点击“确定”，然后“下一步”。
+
+点击“完成”。
+
+在安全警告对话框上点击“是”以确认。
+
+⚙️ 中文翻译（自动安装 – 推荐）
+在命令提示符（管理员）中运行：
+
+cmd
+certutil.exe -addstore root mitmproxy-ca-cert.p12
+🔑 关键点提醒
+密码留空：导入 .p12 文件时，密码字段必须为空（不要输入任何字符），否则会报错。
+
+您也可以选择下载 .cert 文件（页面上方有 Get mitmproxy-ca-cert.p12 的链接），然后使用自动安装命令，这样更简单，也避免了密码问题。
+
+✅ 推荐操作（最简单）
+在 http://mitm.it 页面，点击 Windows 下的 Get mitmproxy-ca-cert.p12 链接，下载 .cert 文件。
+
+以管理员身份打开命令提示符，切换到下载目录，执行：
+
+cmd
+certutil.exe -addstore root mitmproxy-ca-cert.p12
+看到提示“证书已添加”即成功。
+
+这样您就不必处理密码了。安装完成后，重启浏览器，证书错误就会消失。
+
+
+---------------------------------------------------------------------------
+[参数说明]
+
+
+-s script：加载脚本。
+
+--listen-port 8888：监听端口。
+
+--mode socks5：SOCKS5 模式（兼容您的插件）。
+
+--ssl-insecure：忽略上游证书验证（避免因证书问题导致握手失败）。
+
+--set tls_version_client_min=TLS1_3：强制使用 TLS 1.3（与 Cloudflare 兼容性更好）。
+
+--set connection_strategy=lazy：延迟上游连接，避免过早握手。
+
+--set tls_ciphers_client=...：指定加密套件，模拟浏览器指纹。
+
+
+---------------------------------------------------------------------------
+[调试过程]
+
+
+//测试命令
+curl -4 -k -x socks5://127.0.0.1:8888 https://rer.lol
+curl -I -x socks5://127.0.0.1:8888 https://rer.lol
+
+//调用:debug脚本获取 属性 信息
+mitmdump -s "E:\Github\mitmproxy\debug.py" --listen-port 8888 --mode socks5 --ssl-insecure --set tls_version_client_min=TLS1_3 --set connection_strategy=lazy --set tls_ciphers_client="ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305" -v
+
+//调用:debug_server.py脚本
+mitmdump -s debug_server.py --listen-port 8888 --mode socks5 --ssl-insecure --set tls_version_client_min=TLS1_3 --set connection_strategy=lazy --set tls_ciphers_client="ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305" -v
+
+//使用修改SNI脚本
+mitmdump -s "E:\Github\mitmproxy\sni_rewrite.py" --listen-port 8888 --mode socks5 --ssl-insecure --set tls_version_client_min=TLS1_3 --set connection_strategy=lazy --set tls_ciphers_client="ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305" -v
+
+
+---------------------------------------------------------------------------
+[py脚本匹配]
+
+
+        # 如果 SNI 包含在 () 自定义中
+        if original_sni in ("rer.lol", "www.rer.lol"):
+
+
+---------------------------------------------------------------------------
+[追加curl证书=默认信任]
+
+
+是的，E:\curl\bin\curl-ca-bundle.crt 正是 curl 使用的默认 CA 证书包。
+
+要让 curl 自动信任 mitmproxy 的根证书，不需要修改环境变量，只需将 mitmproxy 的证书追加到这个文件中即可。
+
+✅ 操作步骤（一劳永逸）
+找到 mitmproxy 根证书文件
+默认位于
+%USERPROFILE%\.mitmproxy\mitmproxy-ca-cert.pem
+C:\Users\Administrator\.mitmproxy
+
+如果没找到，先启动一次 mitmproxy，它会自动生成。
+
+备份原证书包（防止出错）
+将 E:\curl\bin\curl-ca-bundle.crt 复制一份，如 curl-ca-bundle.bak。
+
+将 mitmproxy 证书追加到 curl-ca-bundle.crt
+以管理员身份打开命令提示符，执行：
+
+cmd
+type "%USERPROFILE%\.mitmproxy\mitmproxy-ca-cert.pem" >> "E:\curl\bin\curl-ca-bundle.crt"
+如果提示权限不足，请用管理员身份运行 CMD。
+
+验证
+现在执行（不加 -k）：
+
+cmd
+curl -x socks5://127.0.0.1:8888 https://www.rer.lol/
+应不再报证书错误，正常返回响应。
+
+为什么这样有效？
+curl 默认使用 curl-ca-bundle.crt 中的证书来验证服务器证书。
+
+我们将 mitmproxy 的根证书加入该文件，curl 就能验证 mitmproxy 动态签发的中间证书，从而信任所有 mitmproxy 代理的 HTTPS 网站。
+
+安全提示
+该操作仅影响您本机的 curl，不会影响其他程序。
+
+请确保只追加 mitmproxy 的证书，不要添加其他来源的证书，以免降低安全性。
+
+如果不想修改全局文件，也可以每次使用 --cacert 参数指定证书路径，但追加到 bundle 更便捷。
+
+
+---------------------------------------------------------------------------
+[热键用途]
+
+
+按键	功能
+e	Edit – 编辑当前选中的 Flow（可修改请求/响应）
+D	Duplicate – 复制当前 Flow（用于重放）
+r	Replay – 重放当前请求（再次发送）
+x	Export – 导出当前 Flow（如导出为 cURL 命令、HAR 文件等）
+d	Delete – 删除当前 Flow
+b	Save body – 保存响应体到文件
+Next flow / p Prev flow	上下切换选中项
+F	Follow new – 开启/关闭自动跟随新请求（滚动到最新）
+f	Filter – 设置过滤条件，只显示匹配的 Flow
+i	Intercept – 设置断点，拦截请求/响应
+q	Quit – 退出 mitmproxy
+?	Help – 显示帮助页面
+
+
+---------------------------------------------------------------------------
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
